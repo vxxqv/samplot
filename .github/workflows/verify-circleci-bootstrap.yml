@@ -1,0 +1,44 @@
+name: Verify Samplot CircleCI bootstrap
+
+on:
+  push:
+    branches: [verify/circleci-supported-runners]
+
+permissions:
+  contents: read
+
+jobs:
+  samplot:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Bootstrap the isolated environment
+        shell: bash
+        run: |
+          export BASH_ENV="$RUNNER_TEMP/samplot-circleci-env"
+          printf 'BASH_ENV=%s\n' "$BASH_ENV" >> "$GITHUB_ENV"
+          : > "$BASH_ENV"
+          bash .circleci/setup.sh
+      - name: Install and identify Samplot
+        shell: bash
+        run: |
+          uname -sm
+          python --version
+          python -m pip install --no-build-isolation --no-deps .
+          samplot --help
+      - name: Run Samplot unit tests
+        shell: bash
+        run: python test/unit/samplot_test.py
+      - name: Run Samplot plot functional tests
+        shell: bash
+        run: bash test/func/samplot_test.sh
+      - name: Run Samplot VCF functional tests
+        shell: bash
+        run: bash test/func/samplot_vcf_test.sh
